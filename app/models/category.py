@@ -30,14 +30,14 @@ class Category(Base):
         nullable=False
     )
 
-#adding relationship 
-'''Remember
-back_populates connects the two attributes:
-- Content.category ↔ Category.contents
-- Both names must match the corresponding attribute in the other model.
-'''
-contents: Mapped[list["Content"]] = relationship(
+    #adding relationship 
+    '''Remember
+    back_populates connects the two attributes:
+    - Content.category ↔ Category.contents
+    - Both names must match the corresponding attribute in the other model.
+    '''
+    contents: Mapped[list["Content"]] = relationship(
     back_populates="category"
-)
+    )
 
     

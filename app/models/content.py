@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text,Boolean,false,true,func
 from sqlalchemy.orm import Mapped, mapped_column ,relationship
 
 from app.models.base import Base
@@ -62,14 +62,21 @@ class Content(Base):
         nullable=True
     )
 
+    is_favorite: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=false(),
+        nullable=False
+    )
 
 
-#adding relationship 
-'''Remember
-back_populates connects the two attributes:
-- Content.category ↔ Category.contents
-- Both names must match the corresponding attribute in the other model.
-'''
-category: Mapped["Category | None"] = relationship(
+
+    #adding relationship 
+    '''Remember
+    back_populates connects the two attributes:
+    - Content.category ↔ Category.contents
+    - Both names must match the corresponding attribute in the other model.
+    '''
+    category: Mapped["Category | None"] = relationship(
     back_populates="contents"
-)
+    )
