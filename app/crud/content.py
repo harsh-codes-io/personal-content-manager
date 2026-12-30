@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import select,or_
 from app.models.content import Content
 
 
@@ -50,12 +50,67 @@ def get_content_by_id(
 
 
 # Retrieve all content from database
-def get_all_content(db: Session) -> list[Content]:
+def get_all_content(db: Session,
+        source: str | None = None,
+        is_favourite: bool | None = None,
+        limit: int = 10,
+        offset: int = 0,
+        sort_by: str = "created_at",
+        order: str = "desc",
+        search: str | None = None
+) -> list[Content]:
     # """Retrieve all content from the database.
 
     # return db.query(Content).all() -- older method
 
-    return db.scalars(select(Content)).all()  #-- New method
+    #return db.scalars(select(Content)).all()  #-- New method
+    #above mentioned both are if we do not need to enter any where condition 
+
+    statement = select(Content)
+    
+    # 1. Apply source filter
+    if source is not None:
+        statement = statement.where(Content.source == source)
+    
+    # 2. Apply favorite filter
+    if is_favourite is not None:
+        statement = statement.where(Content.is_favourite == is_favourite)
+
+    
+    # 3. Apply search filter
+    if search is not None:
+        statement = statement.where(
+            or_(
+                Content.title.ilike(f"%{search}%"),
+                Content.description.ilike(f"%{search}%")
+            )
+        )
+
+    
+    #create a dictionary mapping permitted column names to SQLAlchemy columns.
+    sort_columns = {
+    "title": Content.title,
+    "created_at": Content.created_at,
+    "updated_at": Content.updated_at
+    }
+
+    sort_column = sort_columns.get(sort_by, Content.created_at)
+
+    if order.lower() == "asc":
+        statement = statement.order_by(sort_column.asc())
+    else:
+        statement = statement.order_by(sort_column.desc())
+
+    #- sort_columns defines the permitted columns.
+    #- .get(sort_by, Content.created_at) selects the requested column or defaults to created_at.
+    #- .asc() sorts ascending.
+    #- .desc() sorts descending.
+    
+    #4. Apply pagination
+    statement = statement.limit(limit).offset(offset)
+    
+    # 5. Execute query
+    return db.scalars(statement).all()
 
     # select(Content) constructs a SELECT statement.
     # db.scalars() executes it and extracts the Content objects from the result.
@@ -63,13 +118,17 @@ def get_all_content(db: Session) -> list[Content]:
 
 
 
+
+
 # ------------------Update Function------------------
 def update_content(
     db: Session,
     content_id: int,
-    title: str | None = None,
-    url: str | None = None,
-    description: str | None = None
+    update_data: dict
+    #Using update_data instead of separate 3 variables
+    #title: str | None = None,
+    #url: str | None = None,
+    #description: str | None = None
 ) -> Content | None:
 
     # 1. First, retrieve the content to update
@@ -78,6 +137,14 @@ def update_content(
     if content is None:
         return None  # Return None if content is not found
 
+    for key, value in update_data.items():
+        setattr(content, key, value)
+
+        #equivalen to content.title = "FastAPI Advanced"
+
+    '''
+    Not required after above mentioned PATCH logic 
+    
     # 2. Update fields if new values are provided
     if title is not None:
         content.title = title
@@ -88,6 +155,8 @@ def update_content(
     if description is not None:
         content.description = description
 
+    '''
+        
     # 3. Save changes to the database
     db.commit()
 
@@ -96,6 +165,8 @@ def update_content(
 
     # 5. Return the updated content object
     return content
+
+
 
 
 
